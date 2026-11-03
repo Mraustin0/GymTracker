@@ -161,3 +161,7 @@ private struct StatTile: View {
         .accessibilityElement(children: .combine)
     }
 }
+
+#Preview(traits: .sampleData) {
+    HomeView()
+}

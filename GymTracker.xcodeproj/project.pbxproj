@@ -32,28 +32,16 @@
 /* Begin PBXFileSystemSynchronizedRootGroup section */
 		01BA759C778846017FB718A8 /* GymTrackerUITests */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
-			explicitFileTypes = {
-			};
-			explicitFolders = (
-			);
 			path = GymTrackerUITests;
 			sourceTree = "<group>";
 		};
 		1FB9D47741431147670630CE /* GymTrackerTests */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
-			explicitFileTypes = {
-			};
-			explicitFolders = (
-			);
 			path = GymTrackerTests;
 			sourceTree = "<group>";
 		};
 		42FF13FE2BE8172D574EC8D2 /* GymTracker */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
-			explicitFileTypes = {
-			};
-			explicitFolders = (
-			);
 			path = GymTracker;
 			sourceTree = "<group>";
 		};
