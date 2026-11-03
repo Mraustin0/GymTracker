@@ -7,6 +7,13 @@
 	objects = {
 
 /* Begin PBXContainerItemProxy section */
+		11E65DDE729C8B1A8E809A7E /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = D4F62015D3CA5352D721B5FA /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 16365F8F2EFBD8421A13608D;
+			remoteInfo = GymTracker;
+		};
 		15AAE482DD23996D6A7628EC /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = D4F62015D3CA5352D721B5FA /* Project object */;
@@ -17,11 +24,21 @@
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
+		1B5D8BDE7AEE2FCA579CDC4C /* GymTrackerUITests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = GymTrackerUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		6F088548B9C526C109BE717C /* GymTracker.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = GymTracker.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		CF205FC705C0D47F033C8C30 /* GymTrackerTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = GymTrackerTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
+		01BA759C778846017FB718A8 /* GymTrackerUITests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			explicitFileTypes = {
+			};
+			explicitFolders = (
+			);
+			path = GymTrackerUITests;
+			sourceTree = "<group>";
+		};
 		1FB9D47741431147670630CE /* GymTrackerTests */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			explicitFileTypes = {
@@ -48,6 +65,7 @@
 			children = (
 				6F088548B9C526C109BE717C /* GymTracker.app */,
 				CF205FC705C0D47F033C8C30 /* GymTrackerTests.xctest */,
+				1B5D8BDE7AEE2FCA579CDC4C /* GymTrackerUITests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -57,6 +75,7 @@
 			children = (
 				42FF13FE2BE8172D574EC8D2 /* GymTracker */,
 				1FB9D47741431147670630CE /* GymTrackerTests */,
+				01BA759C778846017FB718A8 /* GymTrackerUITests */,
 				54E79126933D24F0043E3EC1 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -84,6 +103,28 @@
 			productName = GymTracker;
 			productReference = 6F088548B9C526C109BE717C /* GymTracker.app */;
 			productType = "com.apple.product-type.application";
+		};
+		30A79AB9052688BD156A0BF5 /* GymTrackerUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 350068E45291E486F1D502F0 /* Build configuration list for PBXNativeTarget "GymTrackerUITests" */;
+			buildPhases = (
+				4B27924C34319252C20105AC /* Sources */,
+				6B83A3BD55A5B83D34EB7BAE /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				C0843289264F8B9272836422 /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				01BA759C778846017FB718A8 /* GymTrackerUITests */,
+			);
+			name = GymTrackerUITests;
+			packageProductDependencies = (
+			);
+			productName = GymTrackerUITests;
+			productReference = 1B5D8BDE7AEE2FCA579CDC4C /* GymTrackerUITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
 		};
 		5E543FEC85A7F83C64444DFA /* GymTrackerTests */ = {
 			isa = PBXNativeTarget;
@@ -116,6 +157,9 @@
 				BuildIndependentTargetsInParallel = YES;
 				LastUpgradeCheck = 1430;
 				TargetAttributes = {
+					30A79AB9052688BD156A0BF5 = {
+						TestTargetID = 16365F8F2EFBD8421A13608D;
+					};
 				};
 			};
 			buildConfigurationList = 7431C4FECB5113CE236E5C57 /* Build configuration list for PBXProject "GymTracker" */;
@@ -134,6 +178,7 @@
 			targets = (
 				16365F8F2EFBD8421A13608D /* GymTracker */,
 				5E543FEC85A7F83C64444DFA /* GymTrackerTests */,
+				30A79AB9052688BD156A0BF5 /* GymTrackerUITests */,
 			);
 		};
 /* End PBXProject section */
@@ -153,10 +198,24 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		6B83A3BD55A5B83D34EB7BAE /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
 		4880F66AF680730AE6914D4B /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		4B27924C34319252C20105AC /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -177,6 +236,11 @@
 			isa = PBXTargetDependency;
 			target = 16365F8F2EFBD8421A13608D /* GymTracker */;
 			targetProxy = 15AAE482DD23996D6A7628EC /* PBXContainerItemProxy */;
+		};
+		C0843289264F8B9272836422 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 16365F8F2EFBD8421A13608D /* GymTracker */;
+			targetProxy = 11E65DDE729C8B1A8E809A7E /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -225,6 +289,22 @@
 				SDKROOT = iphoneos;
 				TARGETED_DEVICE_FAMILY = "1,2";
 				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/GymTracker.app/GymTracker";
+			};
+			name = Debug;
+		};
+		6EA529312AFFB914B8BAA275 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.example.GymTrackerUITests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = GymTracker;
 			};
 			name = Debug;
 		};
@@ -298,6 +378,22 @@
 				TARGETED_DEVICE_FAMILY = 1;
 			};
 			name = Debug;
+		};
+		8B11E63FF591ABE5A7C17B4E /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.example.GymTrackerUITests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = GymTracker;
+			};
+			name = Release;
 		};
 		9A2684FD6140ABB8821D51CF /* Release */ = {
 			isa = XCBuildConfiguration;
@@ -386,6 +482,15 @@
 			buildConfigurations = (
 				0939BF0900B85379E4A13D40 /* Debug */,
 				CD05BAEC5133DB2BF16435D3 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		350068E45291E486F1D502F0 /* Build configuration list for PBXNativeTarget "GymTrackerUITests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				6EA529312AFFB914B8BAA275 /* Debug */,
+				8B11E63FF591ABE5A7C17B4E /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Debug;

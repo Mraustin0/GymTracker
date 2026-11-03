@@ -103,6 +103,59 @@ extension ModelContext {
         delete(set)
         try save()
     }
+
+    // MARK: Debug helpers
+
+    /// Fills the last `days` days with random finished workouts so the heatmap
+    /// has something to show.
+    func seedDemoHistory(days: Int = 140, now: Date = .now, calendar: Calendar = .gym) throws {
+        let library = Array(try fetch(FetchDescriptor<Exercise>()).prefix(16))
+        guard !library.isEmpty else { return }
+
+        // Chance of training on Sun, Mon, Tue, Wed, Thu, Fri, Sat.
+        let odds = [0.12, 0.72, 0.68, 0.3, 0.72, 0.6, 0.22]
+        let today = calendar.startOfDay(for: now)
+
+        for daysAgo in stride(from: days, through: 1, by: -1) {
+            guard let day = calendar.date(byAdding: .day, value: -daysAgo, to: today) else { continue }
+            let weekday = calendar.component(.weekday, from: day)
+            guard Double.random(in: 0..<1) <= odds[weekday - 1] else { continue }
+
+            let start = day.addingTimeInterval(17 * 3600 + .random(in: 0..<3600))
+            let session = WorkoutSession(
+                title: "Demo workout",
+                startedAt: start,
+                endedAt: start.addingTimeInterval(.random(in: 2400..<4200))
+            )
+            insert(session)
+
+            for order in 0..<Int.random(in: 3...5) {
+                let exercise = library[.random(in: 0..<library.count)]
+                for setOrder in 0..<Int.random(in: 2...4) {
+                    insert(
+                        SetEntry(
+                            session: session,
+                            exercise: exercise,
+                            exerciseOrder: order,
+                            setOrder: setOrder,
+                            weightKg: 20 + Double.random(in: 0..<16).rounded(.down) * 5,
+                            reps: .random(in: 5...12),
+                            done: true
+                        )
+                    )
+                }
+            }
+        }
+        try save()
+    }
+
+    /// Deletes every workout (keeps the exercise library).
+    func clearHistory() throws {
+        for session in try fetch(FetchDescriptor<WorkoutSession>()) {
+            delete(session)
+        }
+        try save()
+    }
 }
 
 extension Exercise {

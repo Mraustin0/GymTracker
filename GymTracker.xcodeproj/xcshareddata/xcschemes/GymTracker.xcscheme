@@ -50,6 +50,17 @@
                ReferencedContainer = "container:GymTracker.xcodeproj">
             </BuildableReference>
          </TestableReference>
+         <TestableReference
+            skipped = "NO"
+            parallelizable = "NO">
+            <BuildableReference
+               BuildableIdentifier = "primary"
+               BlueprintIdentifier = "30A79AB9052688BD156A0BF5"
+               BuildableName = "GymTrackerUITests.xctest"
+               BlueprintName = "GymTrackerUITests"
+               ReferencedContainer = "container:GymTracker.xcodeproj">
+            </BuildableReference>
+         </TestableReference>
       </Testables>
       <CommandLineArguments>
       </CommandLineArguments>

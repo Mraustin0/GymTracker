@@ -5,7 +5,7 @@ struct ContentView: View {
     var body: some View {
         TabView {
             Tab("Home", systemImage: "house") {
-                ContentUnavailableView("Home", systemImage: "house")
+                HomeView()
             }
             Tab("History", systemImage: "calendar") {
                 ContentUnavailableView("History", systemImage: "calendar")
