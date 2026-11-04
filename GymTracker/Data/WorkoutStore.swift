@@ -104,6 +104,78 @@ extension ModelContext {
         try save()
     }
 
+    // MARK: Routines
+
+    /// Snapshots the session's exercises into a reusable routine.
+    @discardableResult
+    func saveRoutine(from session: WorkoutSession, name: String) throws -> Routine {
+        let routine = Routine(name: name)
+        insert(routine)
+        for (index, group) in session.exercises.enumerated() {
+            insert(RoutineExercise(routine: routine, exercise: group.exercise, order: index))
+        }
+        try save()
+        return routine
+    }
+
+    /// Starts (or resumes) a workout and, if it's fresh, fills it from the
+    /// routine. Each exercise is added with its previous weights and reps.
+    func startSession(from routine: Routine, now: Date = .now) throws -> WorkoutSession {
+        let session = try startOrResumeSession(now: now)
+        if session.sets.isEmpty {
+            for exercise in routine.orderedExercises {
+                try add(exercise, to: session)
+            }
+        }
+        return session
+    }
+
+    func deleteRoutine(_ routine: Routine) throws {
+        delete(routine)
+        try save()
+    }
+
+    /// Starts (or resumes) a workout and copies the exercises from a past
+    /// session into it when it's still fresh. Used by the "Start again" action
+    /// on history details.
+    func startSession(copying past: WorkoutSession, now: Date = .now) throws -> WorkoutSession {
+        let session = try startOrResumeSession(now: now)
+        if session.sets.isEmpty {
+            for group in past.exercises {
+                try add(group.exercise, to: session)
+            }
+        }
+        return session
+    }
+
+    // MARK: Starter routines
+
+    /// First-launch seed: three starter routines (push / pull / legs) built from
+    /// the exercise library. Skips if the user already has any routine saved.
+    func seedMockRoutines() throws {
+        guard try fetchCount(FetchDescriptor<Routine>()) == 0 else { return }
+        let library = try fetch(FetchDescriptor<Exercise>())
+        let byName = Dictionary(uniqueKeysWithValues: library.map { ($0.name, $0) })
+
+        let templates: [(name: String, exercises: [String])] = [
+            ("Push Day", ["Bench Press", "Incline DB Press", "Chest Dip", "Push-up"]),
+            ("Pull Day", ["Pull-up", "Lat Pulldown", "Barbell Row", "Seated Cable Row"]),
+            ("Leg Day", ["Back Squat", "Romanian Deadlift", "Leg Press", "Calf Raise"]),
+        ]
+
+        for template in templates {
+            let routine = Routine(name: template.name)
+            insert(routine)
+            var order = 0
+            for exerciseName in template.exercises {
+                guard let exercise = byName[exerciseName] else { continue }
+                insert(RoutineExercise(routine: routine, exercise: exercise, order: order))
+                order += 1
+            }
+        }
+        try save()
+    }
+
     // MARK: Debug helpers
 
     /// Fills the last `days` days with random finished workouts so the heatmap
@@ -147,6 +219,17 @@ extension ModelContext {
             }
         }
         try save()
+    }
+
+    /// Seeds a running session with two exercises so previews of the Workout
+    /// screen have something to show on first render.
+    func seedActiveWorkout() throws {
+        guard try activeSession() == nil else { return }
+        let library = try fetch(FetchDescriptor<Exercise>())
+        let session = try startOrResumeSession()
+        for exercise in library.prefix(2) {
+            try add(exercise, to: session)
+        }
     }
 
     /// Deletes every workout (keeps the exercise library).

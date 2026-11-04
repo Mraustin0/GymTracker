@@ -6,10 +6,13 @@ struct SampleData: PreviewModifier {
     static func makeSharedContext() throws -> ModelContainer {
         let container = try ModelContainer(
             for: Exercise.self, WorkoutSession.self, SetEntry.self,
+            Routine.self, RoutineExercise.self,
             configurations: ModelConfiguration(isStoredInMemoryOnly: true)
         )
         try container.mainContext.seedExercisesIfNeeded()
+        try container.mainContext.seedMockRoutines()
         try container.mainContext.seedDemoHistory()
+        try container.mainContext.seedActiveWorkout()
         return container
     }
 

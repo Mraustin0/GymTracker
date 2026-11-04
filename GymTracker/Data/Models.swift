@@ -14,14 +14,25 @@ final class Exercise {
 
     var isCustom: Bool
 
+    /// First frame URL from the public free-exercise-db dataset. Nil for
+    /// user-added exercises and whenever the download hasn't landed yet.
+    var imageURL: String?
+
     @Relationship(deleteRule: .deny, inverse: \SetEntry.exercise)
     var sets: [SetEntry] = []
 
-    init(name: String, muscle: String, equipment: String, isCustom: Bool = false) {
+    init(
+        name: String,
+        muscle: String,
+        equipment: String,
+        isCustom: Bool = false,
+        imageURL: String? = nil
+    ) {
         self.name = name
         self.muscle = muscle
         self.equipment = equipment
         self.isCustom = isCustom
+        self.imageURL = imageURL
     }
 }
 
@@ -41,6 +52,7 @@ final class WorkoutSession {
         self.endedAt = endedAt
     }
 }
+
 
 /// One set: weight × reps of one exercise in one session.
 @Model
@@ -87,6 +99,43 @@ nonisolated struct SessionExercise: Identifiable {
     let sets: [SetEntry]
 
     var id: Int { order }
+}
+
+/// A reusable list of exercises the user has saved. Starting a workout from a
+/// routine pre-fills every exercise with its previous weights and reps.
+@Model
+final class Routine {
+    var name: String
+    var createdAt: Date
+
+    @Relationship(deleteRule: .cascade, inverse: \RoutineExercise.routine)
+    var exercises: [RoutineExercise] = []
+
+    init(name: String, createdAt: Date = .now) {
+        self.name = name
+        self.createdAt = createdAt
+    }
+
+    /// Exercises in the order the user saved them, dropping any whose exercise
+    /// has been removed from the library.
+    var orderedExercises: [Exercise] {
+        exercises
+            .sorted { $0.order < $1.order }
+            .compactMap(\.exercise)
+    }
+}
+
+@Model
+final class RoutineExercise {
+    var routine: Routine?
+    var exercise: Exercise?
+    var order: Int
+
+    init(routine: Routine, exercise: Exercise, order: Int) {
+        self.routine = routine
+        self.exercise = exercise
+        self.order = order
+    }
 }
 
 extension WorkoutSession {
