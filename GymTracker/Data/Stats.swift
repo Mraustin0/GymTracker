@@ -1,4 +1,5 @@
 import Foundation
+import SwiftData
 
 extension Calendar {
     /// Weeks start on Monday, whatever the device region says.
@@ -39,6 +40,41 @@ struct HomeStats: Equatable {
         streakWeeks = streak
         total = starts.count
     }
+}
+
+/// Heaviest ticked set for one exercise.
+struct PersonalRecord: Identifiable {
+    let exercise: Exercise
+    let weightKg: Double
+    let reps: Int
+    let achievedAt: Date
+    var id: PersistentIdentifier { exercise.persistentModelID }
+}
+
+/// Heaviest ticked set per exercise across every finished session. Ties on
+/// weight break toward the one with more reps.
+func personalRecords(from sessions: [WorkoutSession]) -> [PersonalRecord] {
+    var best: [Exercise: (weight: Double, reps: Int, date: Date)] = [:]
+
+    for session in sessions where session.endedAt != nil {
+        for set in session.sets where set.done && set.weightKg > 0 {
+            guard let exercise = set.exercise else { continue }
+            let candidate = (set.weightKg, set.reps, session.startedAt)
+            if let current = best[exercise] {
+                if (candidate.0, candidate.1) > (current.weight, current.reps) {
+                    best[exercise] = candidate
+                }
+            } else {
+                best[exercise] = candidate
+            }
+        }
+    }
+
+    return best
+        .map { exercise, pr in
+            PersonalRecord(exercise: exercise, weightKg: pr.weight, reps: pr.reps, achievedAt: pr.date)
+        }
+        .sorted { ($0.weightKg, $0.achievedAt) > ($1.weightKg, $1.achievedAt) }
 }
 
 /// Lifted volume (kg × reps of ticked sets) per calendar day, for finished

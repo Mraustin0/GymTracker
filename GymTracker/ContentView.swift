@@ -4,14 +4,14 @@ import SwiftUI
 struct ContentView: View {
     var body: some View {
         TabView {
-            Tab("Home", systemImage: "house") {
+            Tab("Home", systemImage: "dumbbell.fill") {
                 HomeView()
             }
             Tab("History", systemImage: "calendar") {
-                ContentUnavailableView("History", systemImage: "calendar")
+                HistoryView()
             }
-            Tab("Progress", systemImage: "chart.xyaxis.line") {
-                ContentUnavailableView("Progress", systemImage: "chart.xyaxis.line")
+            Tab("Settings", systemImage: "gearshape.fill") {
+                MeView()
             }
         }
     }

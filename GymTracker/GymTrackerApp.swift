@@ -7,8 +7,12 @@ struct GymTrackerApp: App {
 
     init() {
         do {
-            container = try ModelContainer(for: Exercise.self, WorkoutSession.self, SetEntry.self)
+            container = try ModelContainer(
+                for: Exercise.self, WorkoutSession.self, SetEntry.self,
+                Routine.self, RoutineExercise.self
+            )
             try container.mainContext.seedExercisesIfNeeded()
+            try container.mainContext.seedMockRoutines()
         } catch {
             fatalError("Could not open the database: \(error)")
         }
