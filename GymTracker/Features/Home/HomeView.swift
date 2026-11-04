@@ -24,6 +24,7 @@ struct HomeView: View {
     private var savedRoutines: [Routine]
 
     @State private var presentedSession: WorkoutSession?
+    @State private var editingRoutine: Routine?
     @State private var steps = StepsService()
     @State private var errorMessage: String?
 
@@ -68,6 +69,9 @@ struct HomeView: View {
             .navigationBarHidden(true)
             .navigationDestination(item: $presentedSession) { session in
                 WorkoutView(session: session)
+            }
+            .sheet(item: $editingRoutine) { routine in
+                RoutineEditorView(routine: routine)
             }
             .task {
                 await steps.requestAccessIfNeeded()
@@ -178,6 +182,8 @@ struct HomeView: View {
                             perform {
                                 presentedSession = try context.startSession(from: routine)
                             }
+                        } onEdit: {
+                            editingRoutine = routine
                         } onDelete: {
                             perform { try context.deleteRoutine(routine) }
                         }
@@ -292,6 +298,7 @@ private struct StatTile: View {
 private struct RoutineCard: View {
     let routine: Routine
     let onStart: () -> Void
+    let onEdit: () -> Void
     let onDelete: () -> Void
 
     var body: some View {
@@ -318,7 +325,8 @@ private struct RoutineCard: View {
         }
         .buttonStyle(.plain)
         .contextMenu {
-            Button("Delete routine", role: .destructive, action: onDelete)
+            Button("Edit routine", systemImage: "pencil", action: onEdit)
+            Button("Delete routine", systemImage: "trash", role: .destructive, action: onDelete)
         }
     }
 

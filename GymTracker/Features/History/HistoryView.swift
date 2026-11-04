@@ -12,6 +12,8 @@ struct HistoryView: View {
     )
     private var sessions: [WorkoutSession]
 
+    @AppStorage("units") private var units: WeightUnit = .kg
+
     var body: some View {
         let now = Date.now
         let totals = weekTotals(sessions: sessions, inWeekOf: now)
@@ -108,9 +110,9 @@ struct HistoryView: View {
                         }
                         Spacer()
                         HStack(alignment: .firstTextBaseline, spacing: 4) {
-                            Text(String(format: "%.0f", record.weightKg))
+                            Text(units.format(fromKg: record.weightKg))
                                 .font(.mono(18, weight: .semibold))
-                            Text("kg × \(record.reps)")
+                            Text("\(units.symbol) × \(record.reps)")
                                 .font(.mono(10))
                                 .foregroundStyle(AppColors.muted)
                         }

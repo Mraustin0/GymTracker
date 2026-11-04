@@ -1,44 +1,39 @@
 import SwiftData
 import SwiftUI
 
-/// Settings tab — everything the user can tweak about the app lives here.
+/// Settings tab — profile, goals, preferences (units + reminders), data, about.
 struct MeView: View {
     @Environment(\.modelContext) private var context
 
     @AppStorage("displayName") private var displayName: String = "Lifter"
     @AppStorage("stepGoal") private var stepGoal: Int = 10_000
-    @AppStorage("units") private var units: String = "kg"
+    @AppStorage("units") private var units: WeightUnit = .kg
+
     @AppStorage("remindersEnabled") private var remindersEnabled: Bool = false
+    @AppStorage("reminderHour") private var reminderHour: Int = 18
+    @AppStorage("reminderMinute") private var reminderMinute: Int = 0
+    @AppStorage("reminderDaysRaw") private var reminderDaysRaw: String = "2,3,5"
 
     @State private var confirmingClear = false
-    @State private var confirmingSignOut = false
-    @State private var exportPending = false
     @State private var errorMessage: String?
-
-    private static let privacyURL = URL(string: "https://example.com/privacy")!
-    private static let termsURL = URL(string: "https://example.com/terms")!
 
     var body: some View {
         NavigationStack {
             Form {
                 profileSection
-                workoutSection
+                goalsSection
                 preferencesSection
+                remindersSection
                 dataSection
                 aboutSection
-
-                Section {
-                    Button(role: .destructive) {
-                        confirmingSignOut = true
-                    } label: {
-                        Label("Sign out", systemImage: "rectangle.portrait.and.arrow.right")
-                            .frame(maxWidth: .infinity, alignment: .center)
-                    }
-                }
             }
             .scrollContentBackground(.hidden)
             .background(AppColors.bg)
             .navigationTitle("Settings")
+            .onChange(of: remindersEnabled) { _, _ in Task { await reschedule() } }
+            .onChange(of: reminderHour) { _, _ in Task { await reschedule() } }
+            .onChange(of: reminderMinute) { _, _ in Task { await reschedule() } }
+            .onChange(of: reminderDaysRaw) { _, _ in Task { await reschedule() } }
             .confirmationDialog(
                 "Delete every workout?",
                 isPresented: $confirmingClear,
@@ -48,16 +43,6 @@ struct MeView: View {
                 Button("Keep", role: .cancel) {}
             } message: {
                 Text("Routines and the exercise library stay. Only logged workouts are removed.")
-            }
-            .alert("Sign out", isPresented: $confirmingSignOut) {
-                Button("OK", role: .cancel) {}
-            } message: {
-                Text("GymTracker is a local-only app for now — there's no account to sign out of.")
-            }
-            .alert("Export workouts", isPresented: $exportPending) {
-                Button("OK", role: .cancel) {}
-            } message: {
-                Text("CSV export is coming soon. Your data is stored on-device.")
             }
             .alert(
                 "Something went wrong",
@@ -98,7 +83,7 @@ struct MeView: View {
         }
     }
 
-    private var workoutSection: some View {
+    private var goalsSection: some View {
         Section("Goals") {
             Stepper(value: $stepGoal, in: 1_000...30_000, step: 500) {
                 LabeledContent("Daily steps") {
@@ -112,21 +97,38 @@ struct MeView: View {
 
     private var preferencesSection: some View {
         Section("Preferences") {
-            Picker("Units", selection: $units) {
-                Text("Kilograms (kg)").tag("kg")
-                Text("Pounds (lb)").tag("lb")
+            Picker("Weight units", selection: $units) {
+                ForEach(WeightUnit.allCases) { unit in
+                    Text(unit.displayName).tag(unit)
+                }
             }
+        }
+    }
+
+    private var remindersSection: some View {
+        Section("Reminders") {
             Toggle("Workout reminders", isOn: $remindersEnabled)
+
+            if remindersEnabled {
+                DatePicker(
+                    "Time",
+                    selection: reminderTimeBinding,
+                    displayedComponents: .hourAndMinute
+                )
+
+                VStack(alignment: .leading, spacing: 10) {
+                    Text("Days")
+                        .font(.system(size: 13))
+                        .foregroundStyle(AppColors.muted)
+                    WeekdayPicker(selection: reminderDaysBinding)
+                }
+                .padding(.vertical, 4)
+            }
         }
     }
 
     private var dataSection: some View {
         Section("Data") {
-            Button {
-                exportPending = true
-            } label: {
-                Label("Export workouts", systemImage: "square.and.arrow.up")
-            }
             Button(role: .destructive) {
                 confirmingClear = true
             } label: {
@@ -138,13 +140,36 @@ struct MeView: View {
     private var aboutSection: some View {
         Section("About") {
             LabeledContent("Version", value: appVersion)
-            Link(destination: Self.privacyURL) {
-                Label("Privacy policy", systemImage: "hand.raised")
-            }
-            Link(destination: Self.termsURL) {
-                Label("Terms of service", systemImage: "doc.text")
-            }
         }
+    }
+
+    // MARK: Bindings + helpers
+
+    private var reminderDaysBinding: Binding<Set<Int>> {
+        Binding(
+            get: {
+                Set(reminderDaysRaw.split(separator: ",").compactMap { Int($0) })
+            },
+            set: { newValue in
+                reminderDaysRaw = newValue.sorted().map(String.init).joined(separator: ",")
+            }
+        )
+    }
+
+    private var reminderTimeBinding: Binding<Date> {
+        Binding(
+            get: {
+                var components = DateComponents()
+                components.hour = reminderHour
+                components.minute = reminderMinute
+                return Calendar.current.date(from: components) ?? .now
+            },
+            set: { newDate in
+                let components = Calendar.current.dateComponents([.hour, .minute], from: newDate)
+                reminderHour = components.hour ?? reminderHour
+                reminderMinute = components.minute ?? reminderMinute
+            }
+        )
     }
 
     private var appVersion: String {
@@ -156,6 +181,52 @@ struct MeView: View {
             try context.clearHistory()
         } catch {
             errorMessage = error.localizedDescription
+        }
+    }
+
+    private func reschedule() async {
+        guard remindersEnabled else {
+            await NotificationService.cancel()
+            return
+        }
+        let granted = await NotificationService.requestAuthorization()
+        if granted {
+            let days = Set(reminderDaysRaw.split(separator: ",").compactMap { Int($0) })
+            await NotificationService.reschedule(
+                hour: reminderHour,
+                minute: reminderMinute,
+                weekdays: days
+            )
+        } else {
+            remindersEnabled = false
+        }
+    }
+}
+
+/// Seven circular buttons (Sun → Sat), using the weekday numbering iOS uses in
+/// `UNCalendarNotificationTrigger` (1 = Sunday … 7 = Saturday).
+private struct WeekdayPicker: View {
+    @Binding var selection: Set<Int>
+    private let labels = ["S", "M", "T", "W", "T", "F", "S"]
+
+    var body: some View {
+        HStack(spacing: 8) {
+            ForEach(1...7, id: \.self) { day in
+                let isOn = selection.contains(day)
+                Button {
+                    if isOn { selection.remove(day) } else { selection.insert(day) }
+                } label: {
+                    Text(labels[day - 1])
+                        .font(.mono(13, weight: .semibold))
+                        .frame(width: 32, height: 32)
+                        .foregroundStyle(isOn ? AppColors.bg : AppColors.text)
+                        .background(
+                            isOn ? AppColors.text : AppColors.surfaceHigh,
+                            in: Circle()
+                        )
+                }
+                .buttonStyle(.plain)
+            }
         }
     }
 }

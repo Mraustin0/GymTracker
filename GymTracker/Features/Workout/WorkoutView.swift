@@ -385,9 +385,10 @@ private struct ExerciseSection: View {
     }
 
     private var columnHeader: some View {
-        HStack {
+        @AppStorage("units") var units: WeightUnit = .kg
+        return HStack {
             Text("SET").frame(width: 36, alignment: .leading)
-            Text("KG").frame(maxWidth: .infinity, alignment: .leading)
+            Text(units.symbol.uppercased()).frame(maxWidth: .infinity, alignment: .leading)
             Text("REPS").frame(maxWidth: .infinity, alignment: .leading)
             Text("DONE").frame(width: 48, alignment: .trailing)
         }
@@ -419,6 +420,15 @@ private struct SetRow: View {
     @Bindable var set: SetEntry
     let onDelete: () -> Void
 
+    @AppStorage("units") private var units: WeightUnit = .kg
+
+    private var weightBinding: Binding<Double> {
+        Binding(
+            get: { units.display(fromKg: set.weightKg) },
+            set: { set.weightKg = units.toKg($0) }
+        )
+    }
+
     var body: some View {
         HStack(spacing: 10) {
             Text("\(set.setOrder + 1)")
@@ -426,7 +436,7 @@ private struct SetRow: View {
                 .frame(width: 36, alignment: .leading)
                 .foregroundStyle(AppColors.muted)
 
-            TextField("0", value: $set.weightKg, format: .number.precision(.fractionLength(0...1)))
+            TextField("0", value: weightBinding, format: .number.precision(.fractionLength(0...1)))
                 .keyboardType(.decimalPad)
                 .font(.mono(16))
                 .frame(maxWidth: .infinity, alignment: .leading)

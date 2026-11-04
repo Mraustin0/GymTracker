@@ -135,6 +135,45 @@ extension ModelContext {
         try save()
     }
 
+    /// Appends an exercise to the end of a routine's ordered list.
+    func addExercise(_ exercise: Exercise, to routine: Routine) throws {
+        let nextOrder = (routine.exercises.map(\.order).max() ?? -1) + 1
+        insert(RoutineExercise(routine: routine, exercise: exercise, order: nextOrder))
+        try save()
+    }
+
+    /// Removes a routine slot and re-numbers the remaining ones so order stays
+    /// contiguous (0, 1, 2, ...).
+    func removeRoutineExercise(_ item: RoutineExercise) throws {
+        guard let routine = item.routine else {
+            delete(item)
+            try save()
+            return
+        }
+        delete(item)
+        let remaining = routine.exercises
+            .filter { $0 !== item }
+            .sorted { $0.order < $1.order }
+        for (index, entry) in remaining.enumerated() {
+            entry.order = index
+        }
+        try save()
+    }
+
+    /// Applies a SwiftUI `onMove` reorder to a routine's exercise list.
+    func moveRoutineExercises(
+        in routine: Routine,
+        from source: IndexSet,
+        to destination: Int
+    ) throws {
+        var items = routine.exercises.sorted { $0.order < $1.order }
+        items.move(fromOffsets: source, toOffset: destination)
+        for (index, item) in items.enumerated() {
+            item.order = index
+        }
+        try save()
+    }
+
     /// Starts (or resumes) a workout and copies the exercises from a past
     /// session into it when it's still fresh. Used by the "Start again" action
     /// on history details.

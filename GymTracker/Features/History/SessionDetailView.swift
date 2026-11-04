@@ -8,6 +8,8 @@ struct SessionDetailView: View {
     @Environment(\.dismiss) private var dismiss
     let session: WorkoutSession
 
+    @AppStorage("units") private var units: WeightUnit = .kg
+
     @State private var confirmingDelete = false
     @State private var repeatedSession: WorkoutSession?
     @State private var errorMessage: String?
@@ -27,11 +29,11 @@ struct SessionDetailView: View {
                 HStack(spacing: 8) {
                     MetricTile(value: "\(session.exercises.count)", label: "Exercises")
                     MetricTile(value: "\(doneSetCount)", label: "Sets")
-                    MetricTile(value: volumeLabel, suffix: " kg", label: "Volume")
+                    MetricTile(value: volumeLabel, suffix: " \(units.symbol)", label: "Volume")
                 }
 
                 ForEach(session.exercises) { group in
-                    ExerciseBlock(group: group)
+                    ExerciseBlock(group: group, units: units)
                 }
 
                 Button {
@@ -116,9 +118,10 @@ struct SessionDetailView: View {
     }
 
     private var volumeLabel: String {
-        totalVolume >= 1000
-            ? String(format: "%.1fk", totalVolume / 1000)
-            : String(format: "%.0f", totalVolume)
+        let value = units.display(fromKg: totalVolume)
+        return value >= 1000
+            ? String(format: "%.1fk", value / 1000)
+            : String(format: "%.0f", value)
     }
 
     private var durationLabel: String? {
@@ -159,6 +162,7 @@ private struct MetricTile: View {
 
 private struct ExerciseBlock: View {
     let group: SessionExercise
+    let units: WeightUnit
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -187,7 +191,7 @@ private struct ExerciseBlock: View {
     private var columnHeader: some View {
         HStack {
             Text("SET").frame(width: 36, alignment: .leading)
-            Text("KG").frame(maxWidth: .infinity, alignment: .leading)
+            Text(units.symbol.uppercased()).frame(maxWidth: .infinity, alignment: .leading)
             Text("REPS").frame(maxWidth: .infinity, alignment: .leading)
             Text("DONE").frame(width: 48, alignment: .trailing)
         }
@@ -202,7 +206,7 @@ private struct ExerciseBlock: View {
             Text("\(index + 1)")
                 .frame(width: 36, alignment: .leading)
                 .foregroundStyle(AppColors.muted)
-            Text(String(format: "%.0f", set.weightKg))
+            Text(units.format(fromKg: set.weightKg))
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .foregroundStyle(set.done ? AppColors.text : AppColors.muted)
             Text("\(set.reps)")
