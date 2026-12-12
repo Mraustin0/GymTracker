@@ -1,17 +1,24 @@
 import SwiftUI
 
-/// Root layout: three tabs. The tab bar gets Liquid Glass from the system.
+/// Root layout: shows `LoginView` until Sign in with Apple writes a user
+/// identifier, then swaps to the three-tab app.
 struct ContentView: View {
+    @AppStorage("userIdentifier") private var userIdentifier: String = ""
+
     var body: some View {
-        TabView {
-            Tab("Home", systemImage: "dumbbell.fill") {
-                HomeView()
-            }
-            Tab("History", systemImage: "calendar") {
-                HistoryView()
-            }
-            Tab("Settings", systemImage: "gearshape.fill") {
-                MeView()
+        if userIdentifier.isEmpty {
+            LoginView()
+        } else {
+            TabView {
+                Tab("Home", systemImage: "dumbbell.fill") {
+                    HomeView()
+                }
+                Tab("History", systemImage: "calendar") {
+                    HistoryView()
+                }
+                Tab("Settings", systemImage: "gearshape.fill") {
+                    MeView()
+                }
             }
         }
     }
