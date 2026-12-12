@@ -1,3 +1,4 @@
+import AudioToolbox
 import SwiftData
 import SwiftUI
 
@@ -15,6 +16,7 @@ struct WorkoutView: View {
     @State private var routineName = ""
     @State private var savedRoutineName: String?
     @State private var restEndsAt: Date?
+    @State private var restFinishedCount: Int = 0
     @State private var errorMessage: String?
 
     var body: some View {
@@ -55,9 +57,12 @@ struct WorkoutView: View {
                 }
                 if restEndsAt == newValue {
                     restEndsAt = nil
+                    restFinishedCount += 1
+                    AudioServicesPlaySystemSound(1007)
                 }
             }
         }
+        .sensoryFeedback(.success, trigger: restFinishedCount)
         .navigationTitle(session.title)
         .navigationBarTitleDisplayMode(.inline)
         .navigationBarBackButtonHidden(true)
@@ -346,13 +351,26 @@ private struct ExerciseSection: View {
         let allDone = !group.sets.isEmpty && group.sets.allSatisfy(\.done)
 
         VStack(alignment: .leading, spacing: 10) {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(group.exercise.name)
-                    .font(.system(size: 17, weight: .semibold))
-                Text("\(group.exercise.equipment) · \(group.exercise.muscle)")
-                    .font(.mono(11))
-                    .foregroundStyle(AppColors.muted)
+            NavigationLink {
+                ExerciseHistoryView(exercise: group.exercise)
+            } label: {
+                HStack(spacing: 12) {
+                    ExerciseThumbnail(exercise: group.exercise, size: 44, showsPlayOverlay: true)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(group.exercise.name)
+                            .font(.system(size: 17, weight: .semibold))
+                        Text("\(group.exercise.equipment) · \(group.exercise.muscle)")
+                            .font(.mono(11))
+                            .foregroundStyle(AppColors.muted)
+                    }
+                    Spacer()
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundStyle(AppColors.muted)
+                }
+                .contentShape(Rectangle())
             }
+            .buttonStyle(.plain)
 
             VStack(spacing: 0) {
                 columnHeader
@@ -431,10 +449,20 @@ private struct SetRow: View {
 
     var body: some View {
         HStack(spacing: 10) {
-            Text("\(set.setOrder + 1)")
-                .font(.mono(14, weight: .semibold))
-                .frame(width: 36, alignment: .leading)
-                .foregroundStyle(AppColors.muted)
+            HStack(spacing: 4) {
+                Text("\(set.setOrder + 1)")
+                    .font(.mono(14, weight: .semibold))
+                    .foregroundStyle(AppColors.muted)
+                if set.kind.accent {
+                    Text(set.kind.short)
+                        .font(.mono(9, weight: .bold))
+                        .foregroundStyle(AppColors.bg)
+                        .padding(.horizontal, 4)
+                        .padding(.vertical, 1)
+                        .background(AppColors.muted, in: .rect(cornerRadius: 3))
+                }
+            }
+            .frame(width: 44, alignment: .leading)
 
             TextField("0", value: weightBinding, format: .number.precision(.fractionLength(0...1)))
                 .keyboardType(.decimalPad)
@@ -458,6 +486,16 @@ private struct SetRow: View {
         }
         .padding(.vertical, 8)
         .contentShape(Rectangle())
+        .contextMenu {
+            Picker("Set type", selection: Binding(
+                get: { set.kind },
+                set: { set.kind = $0 }
+            )) {
+                ForEach(SetKind.allCases) { kind in
+                    Text(kind.label).tag(kind)
+                }
+            }
+        }
         .swipeActions(edge: .trailing, allowsFullSwipe: true) {
             Button("Delete", role: .destructive, action: onDelete)
         }

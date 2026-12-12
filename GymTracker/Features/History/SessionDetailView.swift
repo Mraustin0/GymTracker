@@ -80,7 +80,7 @@ struct SessionDetailView: View {
             )
         ) {
         } message: {
-            Text(errorMessage ?? "")
+            Text(errorMessage ?? "NULL")
         }
     }
 
@@ -110,11 +110,11 @@ struct SessionDetailView: View {
     }
 
     private var doneSetCount: Int {
-        session.sets.filter(\.done).count
+        session.sets.filter { $0.done && $0.kind == .working }.count
     }
 
     private var totalVolume: Double {
-        session.sets.filter(\.done).reduce(0) { $0 + $1.weightKg * Double($1.reps) }
+        session.sets.filter { $0.done && $0.kind == .working }.reduce(0) { $0 + $1.weightKg * Double($1.reps) }
     }
 
     private var volumeLabel: String {
@@ -166,13 +166,26 @@ private struct ExerciseBlock: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(group.exercise.name)
-                    .font(.system(size: 16, weight: .semibold))
-                Text("\(group.exercise.equipment) · \(group.exercise.muscle)")
-                    .font(.mono(11))
-                    .foregroundStyle(AppColors.muted)
+            NavigationLink {
+                ExerciseHistoryView(exercise: group.exercise)
+            } label: {
+                HStack(spacing: 12) {
+                    ExerciseThumbnail(exercise: group.exercise, size: 40, showsPlayOverlay: true)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(group.exercise.name)
+                            .font(.system(size: 16, weight: .semibold))
+                        Text("\(group.exercise.equipment) · \(group.exercise.muscle)")
+                            .font(.mono(11))
+                            .foregroundStyle(AppColors.muted)
+                    }
+                    Spacer()
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: 12, weight: .semibold))
+                        .foregroundStyle(AppColors.muted)
+                }
+                .contentShape(Rectangle())
             }
+            .buttonStyle(.plain)
 
             VStack(spacing: 0) {
                 columnHeader
@@ -203,9 +216,19 @@ private struct ExerciseBlock: View {
 
     private func row(index: Int, set: SetEntry) -> some View {
         HStack(spacing: 10) {
-            Text("\(index + 1)")
-                .frame(width: 36, alignment: .leading)
-                .foregroundStyle(AppColors.muted)
+            HStack(spacing: 4) {
+                Text("\(index + 1)")
+                    .foregroundStyle(AppColors.muted)
+                if set.kind.accent {
+                    Text(set.kind.short)
+                        .font(.mono(8, weight: .bold))
+                        .foregroundStyle(AppColors.bg)
+                        .padding(.horizontal, 3)
+                        .padding(.vertical, 1)
+                        .background(AppColors.muted, in: .rect(cornerRadius: 2))
+                }
+            }
+            .frame(width: 36, alignment: .leading)
             Text(units.format(fromKg: set.weightKg))
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .foregroundStyle(set.done ? AppColors.text : AppColors.muted)

@@ -23,6 +23,9 @@ struct GymTrackerApp: App {
             ContentView()
                 .preferredColorScheme(.dark)
                 .tint(.white)
+                .task {
+                    await ExerciseLibraryLoader.enrichIfNeeded(into: container.mainContext)
+                }
         }
         .modelContainer(container)
     }

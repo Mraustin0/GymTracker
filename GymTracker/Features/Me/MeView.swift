@@ -6,6 +6,8 @@ struct MeView: View {
     @Environment(\.modelContext) private var context
 
     @AppStorage("displayName") private var displayName: String = "Lifter"
+    @AppStorage("userIdentifier") private var userIdentifier: String = ""
+    @AppStorage("userEmail") private var userEmail: String = ""
     @AppStorage("stepGoal") private var stepGoal: Int = 10_000
     @AppStorage("units") private var units: WeightUnit = .kg
 
@@ -15,6 +17,7 @@ struct MeView: View {
     @AppStorage("reminderDaysRaw") private var reminderDaysRaw: String = "2,3,5"
 
     @State private var confirmingClear = false
+    @State private var confirmingSignOut = false
     @State private var errorMessage: String?
 
     var body: some View {
@@ -26,10 +29,29 @@ struct MeView: View {
                 remindersSection
                 dataSection
                 aboutSection
+
+                Section {
+                    Button(role: .destructive) {
+                        confirmingSignOut = true
+                    } label: {
+                        Label("Sign out", systemImage: "rectangle.portrait.and.arrow.right")
+                            .frame(maxWidth: .infinity, alignment: .center)
+                    }
+                }
             }
             .scrollContentBackground(.hidden)
             .background(AppColors.bg)
             .navigationTitle("Settings")
+            .confirmationDialog(
+                "Sign out of GymTracker?",
+                isPresented: $confirmingSignOut,
+                titleVisibility: .visible
+            ) {
+                Button("Sign out", role: .destructive) { signOut() }
+                Button("Keep signed in", role: .cancel) {}
+            } message: {
+                Text("Your workouts stay on this device. Sign back in anytime with Apple.")
+            }
             .onChange(of: remindersEnabled) { _, _ in Task { await reschedule() } }
             .onChange(of: reminderHour) { _, _ in Task { await reschedule() } }
             .onChange(of: reminderMinute) { _, _ in Task { await reschedule() } }
@@ -66,9 +88,10 @@ struct MeView: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(displayName)
                         .font(.system(size: 18, weight: .semibold))
-                    Text("Local account")
+                    Text(userEmail.isEmpty ? "Signed in with Apple" : userEmail)
                         .font(.mono(11))
                         .foregroundStyle(AppColors.muted)
+                        .lineLimit(1)
                 }
             }
             .padding(.vertical, 4)
@@ -174,6 +197,12 @@ struct MeView: View {
 
     private var appVersion: String {
         Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0.1.0"
+    }
+
+    private func signOut() {
+        userIdentifier = ""
+        userEmail = ""
+        displayName = "Lifter"
     }
 
     private func clearHistory() {

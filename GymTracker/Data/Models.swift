@@ -70,6 +70,10 @@ final class SetEntry {
     var reps: Int
     var done: Bool
 
+    /// One of `SetKind.rawValue`. Optional so legacy rows migrate cleanly —
+    /// nil reads back as `.working`.
+    var kindRaw: String?
+
     init(
         session: WorkoutSession,
         exercise: Exercise,
@@ -77,7 +81,8 @@ final class SetEntry {
         setOrder: Int,
         weightKg: Double = 0,
         reps: Int = 0,
-        done: Bool = false
+        done: Bool = false,
+        kind: SetKind = .working
     ) {
         self.session = session
         self.exercise = exercise
@@ -86,6 +91,45 @@ final class SetEntry {
         self.weightKg = weightKg
         self.reps = reps
         self.done = done
+        self.kindRaw = kind.rawValue
+    }
+
+    var kind: SetKind {
+        get { kindRaw.flatMap(SetKind.init(rawValue:)) ?? .working }
+        set { kindRaw = newValue.rawValue }
+    }
+}
+
+/// How the set counts toward progress. Warmup / drop / failure are excluded
+/// from PR calculations so a 20 kg warmup doesn't overwrite a 100 kg top set.
+enum SetKind: String, CaseIterable, Identifiable, Sendable {
+    case working
+    case warmup
+    case drop
+    case failure
+
+    var id: Self { self }
+
+    var label: String {
+        switch self {
+        case .working: "Working"
+        case .warmup: "Warmup"
+        case .drop: "Drop set"
+        case .failure: "To failure"
+        }
+    }
+
+    var short: String {
+        switch self {
+        case .working: ""
+        case .warmup: "W"
+        case .drop: "D"
+        case .failure: "F"
+        }
+    }
+
+    var accent: Bool {
+        self != .working
     }
 }
 

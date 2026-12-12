@@ -48,15 +48,18 @@ struct ExercisePickerView: View {
     }
 
     private func row(for exercise: Exercise) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text(exercise.name)
-                .font(.system(size: 15))
-                .foregroundStyle(AppColors.text)
-            Text(exercise.equipment)
-                .font(.mono(11))
-                .foregroundStyle(AppColors.muted)
+        HStack(spacing: 12) {
+            ExerciseThumbnail(exercise: exercise, size: 44)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(exercise.name)
+                    .font(.system(size: 15))
+                    .foregroundStyle(AppColors.text)
+                Text(exercise.equipment)
+                    .font(.mono(11))
+                    .foregroundStyle(AppColors.muted)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
         .contentShape(Rectangle())
     }
 

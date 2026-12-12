@@ -13,11 +13,16 @@ struct HistoryView: View {
     private var sessions: [WorkoutSession]
 
     @AppStorage("units") private var units: WeightUnit = .kg
+    @AppStorage("displayName") private var displayName: String = "Lifter"
+
+    @State private var sharePayload: ShareImageItem?
 
     var body: some View {
         let now = Date.now
         let totals = weekTotals(sessions: sessions, inWeekOf: now)
         let weekly = weeklyVolumes(sessions: sessions, now: now, weeks: 8)
+        let monthly = monthlyVolumes(sessions: sessions, now: now, months: 6)
+        let muscles = muscleBreakdown(sessions: sessions, inWeekOf: now)
         let groups = groupByWeek(sessions)
         let prs = personalRecords(from: sessions)
 
@@ -31,6 +36,14 @@ struct HistoryView: View {
 
                     summary(totals: totals, weekly: weekly)
                         .padding(.horizontal, 20)
+
+                    if !muscles.isEmpty {
+                        muscleSection(muscles).padding(.horizontal, 20)
+                    }
+
+                    if !monthly.allSatisfy({ $0.volumeKg == 0 }) {
+                        monthlySection(monthly).padding(.horizontal, 20)
+                    }
 
                     if !prs.isEmpty {
                         prsSection(prs).padding(.horizontal, 20)
@@ -51,6 +64,9 @@ struct HistoryView: View {
             .navigationBarHidden(true)
             .navigationDestination(for: WorkoutSession.self) { session in
                 SessionDetailView(session: session)
+            }
+            .sheet(item: $sharePayload) { payload in
+                ShareSheet(items: [payload.image])
             }
         }
     }
@@ -91,6 +107,81 @@ struct HistoryView: View {
         .background(AppColors.surface, in: .rect(cornerRadius: 14))
     }
 
+    private func muscleSection(_ muscles: [MusclePortion]) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("This week by muscle".uppercased())
+                .font(.mono(11))
+                .tracking(1)
+                .foregroundStyle(AppColors.muted)
+
+            let topVolume = muscles.first?.volumeKg ?? 1
+            VStack(spacing: 10) {
+                ForEach(muscles) { portion in
+                    VStack(alignment: .leading, spacing: 4) {
+                        HStack {
+                            Text(portion.muscle)
+                                .font(.system(size: 13, weight: .medium))
+                            Spacer()
+                            Text("\(portion.sets) sets · \(units.format(fromKg: portion.volumeKg)) \(units.symbol)")
+                                .font(.mono(11))
+                                .foregroundStyle(AppColors.muted)
+                        }
+                        GeometryReader { geometry in
+                            let width = topVolume > 0
+                                ? geometry.size.width * (portion.volumeKg / topVolume)
+                                : 0
+                            ZStack(alignment: .leading) {
+                                Capsule().fill(AppColors.surfaceHigh)
+                                Capsule().fill(AppColors.text).frame(width: width)
+                            }
+                        }
+                        .frame(height: 6)
+                    }
+                }
+            }
+            .padding(14)
+            .background(AppColors.surface, in: .rect(cornerRadius: 14))
+        }
+    }
+
+    private func monthlySection(_ bars: [MonthVolume]) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("Monthly volume".uppercased())
+                .font(.mono(11))
+                .tracking(1)
+                .foregroundStyle(AppColors.muted)
+
+            Chart(bars) { bar in
+                BarMark(
+                    x: .value("Month", bar.month, unit: .month),
+                    y: .value("Volume", units.display(fromKg: bar.volumeKg))
+                )
+                .foregroundStyle(AppColors.text)
+                .cornerRadius(3)
+            }
+            .chartXAxis {
+                AxisMarks(values: .stride(by: .month)) {
+                    AxisValueLabel(format: .dateTime.month(.abbreviated))
+                        .font(.mono(9))
+                        .foregroundStyle(AppColors.muted)
+                }
+            }
+            .chartYAxis(.hidden)
+            .frame(height: 120)
+            .padding(14)
+            .background(AppColors.surface, in: .rect(cornerRadius: 14))
+        }
+    }
+
+    private func share(_ record: PersonalRecord) {
+        guard let image = renderPRShareImage(
+            record: record,
+            units: units,
+            displayName: displayName
+        ) else { return }
+        sharePayload = ShareImageItem(image: image)
+    }
+
     private func prsSection(_ records: [PersonalRecord]) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             Text("Personal records".uppercased())
@@ -116,6 +207,16 @@ struct HistoryView: View {
                                 .font(.mono(10))
                                 .foregroundStyle(AppColors.muted)
                         }
+                        Button {
+                            share(record)
+                        } label: {
+                            Image(systemName: "square.and.arrow.up")
+                                .font(.system(size: 14, weight: .semibold))
+                                .foregroundStyle(AppColors.muted)
+                                .padding(.leading, 8)
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel("Share \(record.exercise.name) PR")
                     }
                     .padding(12)
                     .background(AppColors.surface, in: .rect(cornerRadius: 12))
@@ -228,7 +329,7 @@ private struct SessionRow: View {
 
     private var summary: String {
         let exerciseCount = session.exercises.count
-        let setCount = session.sets.filter(\.done).count
+        let setCount = session.sets.filter { $0.done && $0.kind == .working }.count
         return "\(exerciseCount) exercises · \(setCount) sets"
     }
 
@@ -311,7 +412,7 @@ func weekTotals(sessions: [WorkoutSession], inWeekOf date: Date) -> WeekTotals {
         session.endedAt != nil && week.contains(session.startedAt)
     }
     let volume = inWeek.reduce(0.0) { acc, session in
-        acc + session.sets.filter(\.done).reduce(0.0) { $0 + $1.weightKg * Double($1.reps) }
+        acc + session.sets.filter { $0.done && $0.kind == .working }.reduce(0.0) { $0 + $1.weightKg * Double($1.reps) }
     }
     let minutes = inWeek.reduce(0) { acc, session in
         guard let end = session.endedAt else { return acc }
@@ -335,7 +436,7 @@ func weeklyVolumes(sessions: [WorkoutSession], now: Date, weeks: Int) -> [WeekBa
     for session in sessions where session.endedAt != nil {
         guard let weekStart = calendar.dateInterval(of: .weekOfYear, for: session.startedAt)?.start,
               byWeek[weekStart] != nil else { continue }
-        let volume = session.sets.filter(\.done).reduce(0.0) { $0 + $1.weightKg * Double($1.reps) }
+        let volume = session.sets.filter { $0.done && $0.kind == .working }.reduce(0.0) { $0 + $1.weightKg * Double($1.reps) }
         byWeek[weekStart, default: 0] += volume
     }
 

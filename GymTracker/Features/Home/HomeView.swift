@@ -47,19 +47,24 @@ struct HomeView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 24) {
                     header
-                    activity(volumes: volumes, weeks: weeks, now: now)
-                    streakCard(stats: stats)
-                    stepsCard
-                    if let active = running.first {
-                        resumeCard(active)
-                    }
-                    routinesSection
-                    startEmpty
+                    if isFirstTime {
+                        welcomeCard
+                        stepsCard
+                    } else {
+                        activity(volumes: volumes, weeks: weeks, now: now)
+                        streakCard(stats: stats)
+                        stepsCard
+                        if let active = running.first {
+                            resumeCard(active)
+                        }
+                        routinesSection
+                        startEmpty
 
-                    HStack(spacing: 8) {
-                        StatTile(value: "\(stats.thisWeek)", label: "This week")
-                        StatTile(value: "\(stats.streakWeeks)", suffix: " wk", label: "Streak")
-                        StatTile(value: "\(stats.total)", label: "All time")
+                        HStack(spacing: 8) {
+                            StatTile(value: "\(stats.thisWeek)", label: "This week")
+                            StatTile(value: "\(stats.streakWeeks)", suffix: " wk", label: "Streak")
+                            StatTile(value: "\(stats.total)", label: "All time")
+                        }
                     }
                 }
                 .padding(.horizontal, 20)
@@ -92,34 +97,93 @@ struct HomeView: View {
     @ViewBuilder
     private var stepsCard: some View {
         if steps.status != .unavailable {
-            HStack(spacing: 14) {
-                Image(systemName: "figure.walk")
-                    .font(.system(size: 20))
-                    .foregroundStyle(AppColors.muted)
-                VStack(alignment: .leading, spacing: 4) {
-                    HStack(alignment: .firstTextBaseline, spacing: 4) {
-                        Text("\(steps.todaySteps ?? 0)")
-                            .font(.mono(22, weight: .semibold))
-                        Text("/ \(stepGoal) steps")
-                            .font(.mono(11))
-                            .foregroundStyle(AppColors.muted)
-                    }
-                    GeometryReader { geometry in
-                        let progress = stepGoal > 0
-                            ? min(1, Double(steps.todaySteps ?? 0) / Double(stepGoal))
-                            : 0
-                        ZStack(alignment: .leading) {
-                            Capsule().fill(AppColors.surfaceHigh)
-                            Capsule().fill(AppColors.text).frame(width: geometry.size.width * progress)
-                        }
-                    }
-                    .frame(height: 4)
-                }
-            }
-            .padding(14)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(AppColors.surface, in: .rect(cornerRadius: 14))
+            HStack(spacing: 8) {
+                healthTile(
+                    icon: "figure.walk",
+                    value: "\(steps.todaySteps ?? 0)",
+                    label: "steps · \(stepGoal) goal",
+                    progress: stepGoal > 0
+                        ? Double(steps.todaySteps ?? 0) / Double(stepGoal)
+                        : 0
+                )
+                healthTile(
+                    icon: "flame",
+                    value: "\(steps.todayCalories ?? 0)",
+                    label: "kcal today",
+                    progress: nil
+                )
+            } 
         }
+    }
+
+    private func healthTile(
+        icon: String,
+        value: String,
+        label: String,
+        progress: Double?
+    ) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 6) {
+                Image(systemName: icon)
+                    .font(.system(size: 13))
+                    .foregroundStyle(AppColors.muted)
+                Text(value)
+                    .font(.mono(18, weight: .semibold))
+            }
+            Text(label)
+                .font(.mono(10))
+                .foregroundStyle(AppColors.muted)
+                .lineLimit(1)
+            if let progress {
+                GeometryReader { geometry in
+                    let clamped = min(1, max(0, progress))
+                    ZStack(alignment: .leading) {
+                        Capsule().fill(AppColors.surfaceHigh)
+                        Capsule().fill(AppColors.text).frame(width: geometry.size.width * clamped)
+                    }
+                }
+                .frame(height: 4)
+            }
+        }
+        .padding(12)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(AppColors.surface, in: .rect(cornerRadius: 14))
+    }
+
+    private var isFirstTime: Bool {
+        finished.isEmpty && running.isEmpty && savedRoutines.isEmpty
+    }
+
+    /// First-launch state: no sessions, no routines yet. Push the one action
+    /// that matters (start a workout) and skip stats / heatmap noise.
+    private var welcomeCard: some View {
+        VStack(alignment: .leading, spacing: 18) {
+            VStack(alignment: .leading, spacing: 10) {
+                Image(systemName: "dumbbell.fill")
+                    .font(.system(size: 32))
+                    .foregroundStyle(AppColors.text)
+                Text("Welcome to GymTracker")
+                    .font(.system(size: 20, weight: .semibold))
+                Text("Start your first workout — the heatmap, PRs and streak fill in as you log.")
+                    .font(.system(size: 13))
+                    .foregroundStyle(AppColors.muted)
+            }
+
+            Button {
+                perform {
+                    presentedSession = try context.startOrResumeSession()
+                }
+            } label: {
+                Label("Start your first workout", systemImage: "plus")
+                    .font(.system(size: 16, weight: .semibold))
+                    .frame(maxWidth: .infinity, minHeight: 52)
+                    .foregroundStyle(AppColors.bg)
+                    .background(AppColors.text, in: .rect(cornerRadius: 14))
+            }
+        }
+        .padding(20)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(AppColors.surface, in: .rect(cornerRadius: 16))
     }
 
     private var header: some View {
