@@ -5,6 +5,12 @@ Companion to [`gym_tracker`](https://github.com/Mraustin0/gym_tracker) — the s
 
 ---
 
+## Screenshots
+
+| Home | Workout | Exercise Picker | History |
+|------|---------|-----------------|---------|
+| ![Home](docs/screenshots/home.png) | ![Workout](docs/screenshots/workout.png) | ![Exercise Picker](docs/screenshots/exercise_picker.png) | ![History](docs/screenshots/history.png) |
+
 ## Features
 
 - **Workout logging** — track sets (weight × reps) with a rest timer
